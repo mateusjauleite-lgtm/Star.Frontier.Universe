@@ -24,8 +24,10 @@ Servidor central do universo multiplayer de **Star Frontier**. Este repositório
 ```text
 src/
   config/       configuração e validação do ambiente
+  firebase/     Firebase Admin SDK, identidade e Firestore
   protocol/     contratos das mensagens cliente-servidor
   server/       inicialização HTTP e WebSocket
+  accounts/     contratos de contas, sessões e dispositivos
   index.ts      ponto de entrada
 ```
 
@@ -39,7 +41,9 @@ cp .env.example .env
 npm run dev
 ```
 
-Verificação de saúde: `GET http://localhost:8080/health`
+Verificação de vida do processo: `GET http://localhost:8080/health`
+
+Verificação de prontidão do Firestore: `GET http://localhost:8080/ready`. Este endpoint faz uma solicitação autenticada e somente de leitura ao Firestore; retorna HTTP 200 quando o projeto e as credenciais estão configurados e o banco está acessível, ou HTTP 503 caso contrário.
 
 O WebSocket fica disponível em `ws://localhost:8080/ws`.
 
@@ -68,24 +72,29 @@ O cliente deverá consumir este servidor por um módulo multiplayer isolado do T
 
 Esta é uma fundação de desenvolvimento, não um servidor pronto para produção. Antes de abrir acesso público serão necessários autenticação verificável, TLS/WSS, limites de mensagens, validação de payloads, autorização por entidade, persistência, observabilidade e testes de carga.
 
-
 ## Identidade de conta e continuidade entre aparelhos
 
 A conta é a identidade permanente do jogador. O `accountId` é criado pelo servidor e permanece igual quando o jogador troca de aparelho, reinstala o jogo ou altera o nome público. Entrar com outra conta significa outra identidade. Personagens, sessões e dispositivos têm identificadores próprios e não substituem a conta. Consulte `docs/ACCOUNT-IDENTITY.md` e os contratos em `src/accounts/`.
 
+## Firebase Authentication e Firestore
 
-## Firebase integration (initial adapter)
+Firebase Authentication prova a identidade externa do jogador; o servidor Universe continua autoritativo para o estado multiplayer.
 
-Firebase is the authentication identity provider; the Universe server remains authoritative for multiplayer state.
+- O servidor valida Firebase ID tokens pelo Firebase Admin SDK, incluindo verificação de revogação.
+- O par verificado `issuer + subject` (Firebase UID) será associado ao `accountId` interno e imutável criado pelo servidor.
+- E-mail é metadado de perfil/contato, não a chave permanente da conta.
+- O Firestore foi preparado como armazenamento do servidor, mas esta camada ainda não cria contas, sessões, coleções ou permissões administrativas.
+- O endpoint `GET /ready` confirma a conectividade real com o Firestore sem criar ou alterar documentos.
 
-- Firebase Authentication proves the signed-in identity.
-- The server verifies Firebase ID tokens with the Firebase Admin SDK, including revocation checks.
-- The verified pair `issuer + subject` is the external identity mapped to the server-owned immutable `accountId`.
-- Email is profile/contact metadata and may be used during the initial owner bootstrap, but it is not the permanent account key.
-- Firestore persistence and administrative authorization are separate next steps; this adapter does not yet create accounts, sessions, or owner privileges.
+### Configuração local
 
-### Configuration
+O arquivo `.env.example` já contém o Project ID `starfrontieruniverse`. Copie-o para `.env` e configure as credenciais locais:
 
-Set `FIREBASE_PROJECT_ID` to the Firebase project ID. For local development, provide Application Default Credentials (for example, `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service-account JSON file kept outside the repository). On hosted Google Cloud infrastructure, prefer the runtime service identity/workload identity instead of downloading a private key.
+1. Use uma conta de serviço dedicada, com permissões mínimas necessárias.
+2. Guarde o JSON de credenciais fora deste repositório e restrinja o acesso ao arquivo.
+3. Defina `GOOGLE_APPLICATION_CREDENTIALS` com o caminho absoluto desse arquivo.
+4. Nunca envie o JSON, a chave privada ou segredos para o GitHub, chat ou cliente do jogo.
 
-Never commit service-account JSON files, private keys, or production credentials. Do not trust a client-supplied email or account ID; only use claims returned by successful Admin SDK token verification.
+Em produção, prefira uma identidade de serviço vinculada ao ambiente de hospedagem / Workload Identity, sem baixar chave privada. Consulte `src/firebase/README.md`.
+
+O Admin SDK é exclusivo do servidor e ignora as regras de segurança do Firestore; por isso, a identidade de serviço deve ser protegida por IAM. Não confie em e-mail, `accountId` ou papel administrativo enviados pelo cliente. A criação e associação das contas será implementada em uma etapa própria.

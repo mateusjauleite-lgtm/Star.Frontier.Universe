@@ -67,3 +67,8 @@ O cliente deverá consumir este servidor por um módulo multiplayer isolado do T
 ## Segurança e estado atual
 
 Esta é uma fundação de desenvolvimento, não um servidor pronto para produção. Antes de abrir acesso público serão necessários autenticação verificável, TLS/WSS, limites de mensagens, validação de payloads, autorização por entidade, persistência, observabilidade e testes de carga.
+
+
+## Identidade de conta e continuidade entre aparelhos
+
+A conta é a identidade permanente do jogador. O `accountId` é criado pelo servidor e permanece igual quando o jogador troca de aparelho, reinstala o jogo ou altera o nome público. Entrar com outra conta significa outra identidade. Personagens, sessões e dispositivos têm identificadores próprios e não substituem a conta. Consulte `docs/ACCOUNT-IDENTITY.md` e os contratos em `src/accounts/`.

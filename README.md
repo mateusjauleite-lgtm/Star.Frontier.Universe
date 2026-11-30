@@ -72,3 +72,20 @@ Esta é uma fundação de desenvolvimento, não um servidor pronto para produç�
 ## Identidade de conta e continuidade entre aparelhos
 
 A conta é a identidade permanente do jogador. O `accountId` é criado pelo servidor e permanece igual quando o jogador troca de aparelho, reinstala o jogo ou altera o nome público. Entrar com outra conta significa outra identidade. Personagens, sessões e dispositivos têm identificadores próprios e não substituem a conta. Consulte `docs/ACCOUNT-IDENTITY.md` e os contratos em `src/accounts/`.
+
+
+## Firebase integration (initial adapter)
+
+Firebase is the authentication identity provider; the Universe server remains authoritative for multiplayer state.
+
+- Firebase Authentication proves the signed-in identity.
+- The server verifies Firebase ID tokens with the Firebase Admin SDK, including revocation checks.
+- The verified pair `issuer + subject` is the external identity mapped to the server-owned immutable `accountId`.
+- Email is profile/contact metadata and may be used during the initial owner bootstrap, but it is not the permanent account key.
+- Firestore persistence and administrative authorization are separate next steps; this adapter does not yet create accounts, sessions, or owner privileges.
+
+### Configuration
+
+Set `FIREBASE_PROJECT_ID` to the Firebase project ID. For local development, provide Application Default Credentials (for example, `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service-account JSON file kept outside the repository). On hosted Google Cloud infrastructure, prefer the runtime service identity/workload identity instead of downloading a private key.
+
+Never commit service-account JSON files, private keys, or production credentials. Do not trust a client-supplied email or account ID; only use claims returned by successful Admin SDK token verification.

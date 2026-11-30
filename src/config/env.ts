@@ -8,5 +8,6 @@ export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV ?? "development",
   host: process.env.HOST ?? "0.0.0.0",
   port,
-  universeId: process.env.UNIVERSE_ID ?? "star-frontier-main"
+  universeId: process.env.UNIVERSE_ID ?? "star-frontier-main",
+  firebaseProjectId: process.env.FIREBASE_PROJECT_ID?.trim() || null
 });

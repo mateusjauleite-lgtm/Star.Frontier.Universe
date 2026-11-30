@@ -6,3 +6,7 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Firebase / Google Cloud credentials (never commit private keys).
+*-service-account*.json
+serviceAccountKey*.json

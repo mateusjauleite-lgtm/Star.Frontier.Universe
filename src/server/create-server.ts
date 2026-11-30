@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import websocket from "@fastify/websocket";
 import { env } from "../config/env.js";
+import { verifyFirestoreConnection } from "../firebase/firestore.js";
 import {
   parseClientMessage,
   PROTOCOL_VERSION,
@@ -26,12 +27,39 @@ export async function createServer() {
     options: { maxPayload: 16 * 1024 }
   });
 
+  // Liveness only: confirms that the HTTP process is running.
   app.get("/health", async () => ({
     status: "ok",
     service: "star-frontier-universe",
     universeId: env.universeId,
     time: new Date().toISOString()
   }));
+
+  // Readiness: performs a real, read-only Firestore request using Admin SDK.
+  // Keep /health independent so a temporary database outage is distinguishable
+  // from a process crash.
+  app.get("/ready", async (_request, reply) => {
+    if (!env.firebaseProjectId) {
+      return reply.code(503).send({
+        status: "not_ready",
+        checks: { firestore: "not_configured" }
+      });
+    }
+
+    try {
+      await verifyFirestoreConnection();
+      return {
+        status: "ready",
+        checks: { firestore: "reachable" }
+      };
+    } catch (error) {
+      app.log.error({ err: error }, "Firestore readiness check failed");
+      return reply.code(503).send({
+        status: "not_ready",
+        checks: { firestore: "unavailable" }
+      });
+    }
+  });
 
   app.get("/version", async () => ({
     protocolVersion: PROTOCOL_VERSION,
